@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# Notebook'un ürettiği veriler ve Stockfish binary'si
+data/
+engines/
