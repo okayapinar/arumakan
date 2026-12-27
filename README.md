@@ -15,13 +15,53 @@ puan = 7.93 · tanh(d_knight + d_bishop + 0.253·d_pawn + 1.48·d_rook + 2.96·d
      + 0.275
 ```
 
-Puan piyon birimindedir ve hamle sırası olan tarafın bakışındandır; `d_` ile başlayan her özellik "biz − rakip" farkıdır.
+Puan piyon birimindedir ve hamle sırası olan tarafın bakışındandır; `d_` ile başlayan her özellik "biz − rakip" farkıdır. 17 özellikten 8'i formüle girdi.
 
-- **Materyal `tanh` içinde, at biriminde sayılıyor:** at = fil = 1, kale 1.48, vezir 2.96, piyon 0.25. `tanh` puanı doyurur: bir piyon üstünlüğü yaklaşık +2.0, bir hafif taş +6.0, bir kale +7.2, bir vezir +7.9 eder ve materyalin katkısı 7.93'ü geçemez. Stockfish'in puanı da böyle davranır: oyun bir kez kazanılmışsa fazladan materyal puanı pek değiştirmez.
-- **Konum terimleri `tanh` dışında toplanıyor:** şaha bitişik her piyon +0.16; taşların gidebildiği her fazladan kare ve geçer piyonların ilerlediği her yatay +0.08.
-- **Sabit:** bütün farklar sıfırken hamledeki taraf +0.27 önde sayılır (hamle sırasının değeri).
+### Formül nasıl okunur
 
-17 özellikten 8'i formüle girdi.
+Kısaca: önce materyali say, ama üstünlük büyüdükçe her ek taş daha az puan getirir; üstüne taş aktifliği, geçer piyon ve şah önündeki piyonlar için küçük düzeltmeler ekle.
+
+**Taş değerleri.** Formül materyali `tanh` içinde, at biriminde sayıyor. Piyona çevirince:
+
+| Taş | Formülde | Piyon cinsinden | Klasik |
+|---|---|---|---|
+| Piyon | 0.25 | 1 | 1 |
+| At, fil | 1 | 4.0 | 3 |
+| Kale | 1.48 | 5.9 | 5 |
+| Vezir | 2.96 | 11.7 | 9 |
+
+- **Hafif taş ≈ 4 piyon:** taş karşılığı üç piyon genelde yetmez.
+- **Kalite ≈ 1.9 piyon:** kale ile hafif taş arasındaki fark klasik hesaptaki 2 piyona çok yakın.
+- **İki hafif taş, kale + piyondan iyi:** 2.0'a karşı 1.73; ancak kale + iki piyon başa baş gelir.
+- **Vezir = iki kale ≈ üç hafif taş.**
+- **At = fil:** formül ikisini ayırmıyor; fil çifti de formüle girmedi.
+
+**Doyma.** `tanh` yüzünden puan "kaç piyon öndeyim" gibi değil, "kazanmaya ne kadar yakınım" gibi davranır; Stockfish'in puanı da böyledir. Konum farkı yokken yalnızca materyalden gelen puan:
+
+| Üstünlük | Puan |
+|---|---|
+| Bir piyon | +2.0 |
+| Kalite | +3.6 |
+| Hafif taş | +6.0 |
+| Kale | +7.2 |
+| Vezir | +7.9 |
+
+İlk piyon 2 puan eder, ama bir taş öndeyken ikinci taş puanı pek değiştirmez, çünkü oyun zaten kazanılmış sayılır; materyalin katkısı 7.93'ü geçemez. Materyal dengedeyken ise her küçük fark en yüksek etkiyi yapar.
+
+**Konum terimleri.** Bunlar `tanh` dışında toplanır:
+
+- **Hareketlilik:** at, fil, kale ve vezirin gidebildiği her fazladan kare +0.08. Yaklaşık 13 kare fark 1 puan, 25 kare fark bir piyon eder; formüle göre aktiflik için piyon feda etmek ancak bu ölçüde bir fark getiriyorsa karşılığını verir.
+- **Geçer piyon:** ilerlediği her yatay +0.08. Yedinci yataydaki geçer piyon, piyonun kendi değerine ek olarak yaklaşık +0.5 getirir.
+- **Şah kalkanı:** şaha bitişik her piyon +0.16. Üç piyonlu sağlam bir rok, çıplak şaha karşı yaklaşık +0.5.
+- **Hamle sırası:** bütün farklar sıfırken hamledeki taraf +0.27 önde sayılır.
+
+Örnek: kalite öndesiniz ama rakibin bir fazla piyonu ve 8 kare daha fazla hareketliliği var, hamle sizde. Materyal +1.8, hareketlilik −0.6, hamle +0.3; toplam yaklaşık +1.4, yani üstünsünüz ama kazanç henüz net değil.
+
+**Formülün göremedikleri.**
+
+- **Taktik ve taşların yeri:** formül yalnızca sayar; hangi taşın nerede durduğunu ve tehditleri görmez.
+- **Formüle girmeyenler:** fil çifti, izole ve çift piyonlar, açık hattaki kale, merkez ve oyun evresi yok. Bu önemsiz oldukları anlamına gelmez; 30 düğümlük sınırda diğerlerinden az kazandırdılar. 40 düğüme kadar izin verilen bir denemede sırayla izole piyon, fil çifti ve açık hattaki kale de formüle girdi.
+- **Geçer piyonun hızlanması:** formül her yatayı eşit sayar; oysa terfiye yaklaşan piyon gerçekte çok daha hızlı değerlenir.
 
 ### Doğruluk (test pozisyonları)
 
